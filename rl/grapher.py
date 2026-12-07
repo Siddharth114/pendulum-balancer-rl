@@ -26,9 +26,6 @@ STYLE_OVERRIDES: dict[RcKeyType, Any] = {
 COLORS = {
     "metric": "#2a78d6",  # the panel's main quantity
     "command_change": "#eb6834",
-    "upright": "#2a78d6",
-    "rail_centre": "#eb6834",
-    "spin": "#1baf7a",
     "total": "#52514e",
     "reference": "#9a9a94",
 }
@@ -77,19 +74,6 @@ class Grapher:
         axes.scatter(episodes, values, s=8, alpha=0.35, color=color, linewidths=0)
         axes.plot(episodes, self._smooth(values), color=color, linewidth=2, label=label)
 
-    def _reference_line(self, axes: Axes, y: float, episodes: list[int], text: str):
-        axes.axhline(y, color=COLORS["reference"], linestyle="--", linewidth=1)
-        axes.annotate(
-            text,
-            xy=(episodes[-1], y),
-            xytext=(0, 3),
-            textcoords="offset points",
-            ha="right",
-            va="bottom",
-            fontsize=8,
-            color=COLORS["reference"],
-        )
-
     def _balance_graph(
         self, episodes: list[int], metrics: list[EpisodeMetrics], axes: Axes, trend: str
     ):
@@ -107,38 +91,28 @@ class Grapher:
     def _reward_graph(
         self, episodes: list[int], metrics: list[EpisodeMetrics], axes: Axes, trend: str
     ):
-        max_reward = metrics[0].max_reward
-
-        returns = [m.total_reward for m in metrics]
-
-        self._plot_raw_and_trend(axes, episodes, returns, COLORS["metric"])
-        self._reference_line(axes, max_reward, episodes, f"max {max_reward:g}")
+        # no fixed ceiling: a reward function's best return isn't known ahead of
+        # time, so the axis fits whatever returns the run produced
+        self._plot_raw_and_trend(
+            axes, episodes, [m.total_reward for m in metrics], COLORS["metric"]
+        )
 
         axes.set_title(f"Return per episode{trend}")
         axes.set_ylabel("reward")
-
-        axes.set_ylim(min(0, min(returns) * 1.05), max_reward * 1.05)
 
     def _per_step_reward_graph(
         self, episodes: list[int], metrics: list[EpisodeMetrics], axes: Axes
     ):
         axes.axhline(0, color=COLORS["reference"], linewidth=1)
 
-        for label, values, color in [
-            (
-                "Upright",
-                [m.avg_upright_reward for m in metrics],
-                COLORS["upright"],
-            ),
-            (
-                "Rail centre",
-                [m.avg_rail_centre_reward for m in metrics],
-                COLORS["rail_centre"],
-            ),
-            ("Spin", [m.avg_spin_reward for m in metrics], COLORS["spin"]),
-        ]:
+        # one line per term the reward function names, coloured by matplotlib's own
+        # cycle in the order the reward lists them, so any reward draws without setup
+        for name in metrics[0].avg_reward_components:
             axes.plot(
-                episodes, self._smooth(values), color=color, linewidth=1.25, label=label
+                episodes,
+                self._smooth([m.avg_reward_components[name] for m in metrics]),
+                linewidth=1.25,
+                label=name.replace("_", " ").capitalize(),
             )
 
         axes.plot(

@@ -13,12 +13,10 @@ class EpisodeMetrics:
     longest_balance: int  # step units
 
     total_reward: float
-    max_reward: float
 
-    avg_upright_reward: float
-    avg_rail_centre_reward: float
-    avg_spin_reward: float
     avg_total_reward: float
+    # per-step average of each term the reward function reports, keyed by its name
+    avg_reward_components: dict[str, float]
 
     avg_command: float
     avg_command_change: float

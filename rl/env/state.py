@@ -1,4 +1,4 @@
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, field, fields
 
 from engine.state import SimulationState
 
@@ -16,10 +16,8 @@ class Action:
 
 @dataclass(frozen=True)
 class StepReward:
-    upright_reward: float = 0
-    rail_centre_reward: float = 0
-    spin_reward: float = 0
-    total_reward: float = 0
+    components: dict[str, float] = field(default_factory=dict)
+    total: float = 0
 
 
 @dataclass(frozen=True)
