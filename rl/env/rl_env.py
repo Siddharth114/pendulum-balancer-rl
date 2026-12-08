@@ -6,6 +6,7 @@ from engine.config import SimulationStepConfig
 from engine.simulation_engine import SimulationEngine
 from engine.state import SimulationState
 from rl.env.config import RLEnvConfig
+from rl.env.reward_interface import RewardProviderInterface
 from rl.env.state import Action, RLEnvState, StepReward
 
 
@@ -16,11 +17,16 @@ class RewardFunctionError(Exception):
 
 class RLEnv:
     def __init__(
-        self, config: RLEnvConfig, simulation_engine: SimulationEngine
+        self,
+        config: RLEnvConfig,
+        simulation_engine: SimulationEngine,
+        reward_provider: RewardProviderInterface,
     ) -> None:
         """simulation_engine should be built from config.simulation, the reward reads
         the same parameters"""
         self._config = config
+
+        self._reward_provider = reward_provider
 
         self._simulation_engine = simulation_engine
 
@@ -35,33 +41,7 @@ class RLEnv:
         self._reward_keys: frozenset[str] | None = None
 
     def _get_reward(self, state: SimulationState) -> StepReward:
-        upright_reward = self._config.reward.upright_weight * (
-            (1 - math.cos(state.arm_angle)) / 2
-        )
-
-        rail_length = self._config.simulation.params.rail_length
-
-        rail_centre_reward = -self._config.reward.rail_centre_weight * (
-            ((state.block_position_along_rail - rail_length / 2) / (rail_length / 2))
-            ** 2
-        )
-
-        z = state.angular_velocity**2 / (
-            2
-            * self._config.simulation.params.g
-            / self._config.simulation.params.arm_length
-        )
-
-        spin_reward = -self._config.reward.spin_weight * (z / (1 + z))
-
-        return StepReward(
-            components={
-                "upright": upright_reward,
-                "rail_centre": rail_centre_reward,
-                "spin": spin_reward,
-            },
-            total=upright_reward + rail_centre_reward + spin_reward,
-        )
+        return self._reward_provider.get_reward(state=state)
 
     def _check_reward(self, reward: StepReward) -> StepReward:
         """every step of a run must name the same components, since the metrics csv
