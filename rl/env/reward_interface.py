@@ -4,7 +4,7 @@ import math
 
 from engine.state import SimulationState
 from rl.env.config import RLEnvConfig
-from rl.env.state import StepReward
+from rl.env.state import Action, StepReward
 
 
 @dataclass(frozen=True)
@@ -22,7 +22,11 @@ class RewardProviderInterface(ABC):
         self._config = config
 
     @abstractmethod
-    def get_reward(self, state: SimulationState) -> StepReward:
+    def get_reward(
+        self, previous_state: SimulationState, action: Action, state: SimulationState
+    ) -> StepReward:
+        """the reward for one env step: the agent was in previous_state, took action,
+        and the physics moved it to state"""
         raise NotImplementedError
 
 
@@ -33,7 +37,9 @@ class DefaultRewardProvider(RewardProviderInterface):
         super().__init__(config)
         self._reward_config = reward_config
 
-    def get_reward(self, state: SimulationState) -> StepReward:
+    def get_reward(
+        self, previous_state: SimulationState, action: Action, state: SimulationState
+    ) -> StepReward:
         upright_reward = self._reward_config.upright_weight * (
             (1 - math.cos(state.arm_angle)) / 2
         )

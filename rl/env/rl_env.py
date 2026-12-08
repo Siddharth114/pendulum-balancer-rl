@@ -40,8 +40,12 @@ class RLEnv:
         # set on the first step and kept across episodes: one run, one set of names
         self._reward_keys: frozenset[str] | None = None
 
-    def _get_reward(self, state: SimulationState) -> StepReward:
-        return self._reward_provider.get_reward(state=state)
+    def _get_reward(
+        self, previous_state: SimulationState, action: Action, state: SimulationState
+    ) -> StepReward:
+        return self._reward_provider.get_reward(
+            previous_state=previous_state, action=action, state=state
+        )
 
     def _check_reward(self, reward: StepReward) -> StepReward:
         """every step of a run must name the same components, since the metrics csv
@@ -69,6 +73,8 @@ class RLEnv:
             command=action.command,
         )
 
+        previous_state = self._state
+
         for _ in range(self._config.substeps):
             self._state = self._simulation_engine.step(simulation_step_config)
 
@@ -76,7 +82,11 @@ class RLEnv:
 
         return RLEnvState(
             **self._state.__dict__,
-            reward=self._check_reward(self._get_reward(self._state)),
+            reward=self._check_reward(
+                self._get_reward(
+                    previous_state=previous_state, action=action, state=self._state
+                )
+            ),
             terminated=self._config.terminate_on_fall
             and not self._state.is_bob_above_rail,
             truncated=self._steps >= self._config.max_steps,
