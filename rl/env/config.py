@@ -8,19 +8,8 @@ from engine.config import (
 
 
 @dataclass(frozen=True)
-class RewardConfig:
-    upright_weight: float = 1.0
-    rail_centre_weight: float = 0.1
-    spin_weight: float = 0.1
-
-
-DEFAULT_REWARD_CONFIG = RewardConfig()
-
-
-@dataclass(frozen=True)
 class RLEnvConfig:
     simulation: SimulationConfig = EASY_SIMULATION_CONFIG
-    reward: RewardConfig = DEFAULT_REWARD_CONFIG
 
     simulation_dt: float = 1 / 240
 

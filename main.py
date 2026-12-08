@@ -1,5 +1,7 @@
 import os
 
+from rl.env.reward_interface import DefaultRewardProvider
+
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
 import argparse
@@ -124,7 +126,11 @@ def main() -> None:
         ).run()
     elif args.command == "train":
         env_config = RL_ENV_MODES[args.mode]
-        env = RLEnv(env_config, SimulationEngine(env_config.simulation))
+        env = RLEnv(
+            env_config,
+            SimulationEngine(env_config.simulation),
+            reward_provider=DefaultRewardProvider(config=env_config),
+        )
         recorder = Recorder(RecorderConfig())
 
         trainer = Trainer(
